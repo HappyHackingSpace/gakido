@@ -1,5 +1,7 @@
 ## Gakido
 
+English · [Kurmancî](README.kmr.md)
+
 High-performance CPython HTTP client focused on browser impersonation, anti-bot evasion, and speed.
 
 ### Features
