@@ -35,3 +35,47 @@ jobs:
     - name: Run tests
       run: |
         uv run pytest --cov=gakido --cov-report=term-missing --cov-fail-under=60
+
+  # Build the native TLS backend (Go + uTLS) and run the Python tests against
+  # it. Without this job, a change to native/ (including Dependabot bumps of
+  # tls-client) is never compiled before it is merged.
+  native:
+    runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-latest' || 'hhs' }}
+
+    steps:
+    - uses: actions/checkout@v7
+
+    - name: Set up Go
+      uses: actions/setup-go@v5
+      with:
+        go-version-file: native/go.mod
+        cache-dependency-path: native/go.sum
+
+    - name: Vet
+      working-directory: native
+      run: go vet ./...
+
+    - name: Build native library
+      run: make native
+
+    - name: Go tests
+      # The live fingerprint test skips itself when the network is unavailable.
+      run: make native-test
+
+    - name: Set up Python
+      uses: actions/setup-python@v7
+      with:
+        python-version: "3.13"
+
+    - name: Install uv
+      uses: astral-sh/setup-uv@v7
+      with:
+        version: "latest"
+
+    - name: Install dependencies (with dev extras)
+      run: uv sync --extra dev
+
+    - name: Python tests with the native backend
+      run: |
+        uv run python -c "from gakido import native_tls; assert native_tls.is_available(), 'native library not loadable'"
+        uv run pytest --no-cov
