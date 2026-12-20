@@ -52,7 +52,6 @@ def test_native_backend_error_is_gakido_error_and_keeps_runtime_error():
         'request failed: Get "https://127.0.0.1:1/x": dial tcp 127.0.0.1:1: '
         "connect: connection refused",
         'request failed: Get "https://example.com": context deadline exceeded',
-        "read response body: unexpected EOF",
     ],
 )
 def test_native_transport_failures_are_connection_errors(message):
@@ -71,6 +70,8 @@ def test_native_transport_failures_are_connection_errors(message):
         "create client: unknown profile",
         "build request: parse url",
         "native backend panic: boom",
+        # The server already answered, so replaying could repeat a POST.
+        "read response body: unexpected EOF",
     ],
 )
 def test_native_non_transport_failures_are_not_connection_errors(message):

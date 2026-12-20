@@ -78,15 +78,17 @@ class NativeBackendError(GakidoError, RuntimeError):
 
 class NativeConnectionError(NativeBackendError, ConnectionError):
     """
-    Raised when the native backend fails at the network level (connect, TLS,
-    proxy, timeout, or the connection dropping mid-response). A
+    Raised when the native backend fails at the network level before a
+    response arrives (connect, TLS, proxy, timeout). A
     ``gakido.errors.ConnectionError``, so the default retry policy retries it.
     """
 
 
 # Prefixes the Go backend (native/client.go) puts on errors that come from the
-# network rather than from building the request.
-_TRANSPORT_ERROR_PREFIXES = ("request failed:", "read response body:")
+# network rather than from building the request. "read response body:" is left
+# out on purpose: the server has already answered, so it may have acted on the
+# request, and retrying could replay a non-idempotent one such as a POST.
+_TRANSPORT_ERROR_PREFIXES = ("request failed:",)
 
 
 def _error_from_message(message: str) -> NativeBackendError:
