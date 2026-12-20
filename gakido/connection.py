@@ -139,6 +139,16 @@ class Connection:
             except OSError as exc:
                 self.close()
                 raise ConnectionError(f"Send failed: {exc}") from exc
+            # Decode Content-Encoding like the HTTP/1.1 path (_read_response).
+            response = Response(
+                response.status_code,
+                response.reason,
+                response.http_version,
+                response.raw_headers,
+                decode_body(
+                    response.content, response.headers.get("content-encoding", "")
+                ),
+            )
         else:
             request_bytes = self._build_request(method, path, headers, body)
             try:
