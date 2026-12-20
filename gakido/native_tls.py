@@ -54,6 +54,10 @@ def _load() -> ctypes.CDLL | None:
             lib.GakidoRequest.restype = ctypes.c_void_p
             lib.GakidoFreeString.argtypes = [ctypes.c_void_p]
             lib.GakidoFreeString.restype = None
+            # Optional: libraries built before GakidoProfiles existed lack it.
+            if hasattr(lib, "GakidoProfiles"):
+                lib.GakidoProfiles.argtypes = []
+                lib.GakidoProfiles.restype = ctypes.c_void_p
             _lib = lib
         except (OSError, AttributeError):
             _lib = None
@@ -95,3 +99,21 @@ def request(spec: dict) -> dict:
         raise NativeBackendError(result["error"])
     result["body"] = base64.b64decode(result.get("body_b64", "") or "")
     return result
+
+
+def profile_names() -> list[str] | None:
+    """
+    Return the tls-client profile names the loaded native library knows, or
+    None when the library is not available or predates this function.
+    """
+    lib = _load()
+    if lib is None or not hasattr(lib, "GakidoProfiles"):
+        return None
+    ptr = lib.GakidoProfiles()
+    if not ptr:
+        return None
+    try:
+        raw = ctypes.cast(ptr, ctypes.c_char_p).value or b"[]"
+    finally:
+        lib.GakidoFreeString(ptr)
+    return json.loads(raw.decode("utf-8"))

@@ -89,7 +89,7 @@ profile.
 The Linux (x86_64) and macOS (arm64/x86_64) wheels on PyPI ship the native
 library prebuilt, so `pip install gakido` enables it automatically there. On
 other platforms (e.g. Windows), or from the source distribution, build it once
-yourself (requires Go):
+yourself (requires Go 1.27 or newer):
 
 ```bash
 make -C native build        # outputs gakido/_native/libgakido_tls.{dylib,so,dll}

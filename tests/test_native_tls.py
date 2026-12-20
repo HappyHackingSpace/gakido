@@ -2,12 +2,14 @@
 
 import base64
 import json
+import re
 
 import pytest
 
 from gakido import native_tls
 from gakido.client import Client, _resolve_tls_backend
 from gakido.impersonation import get_profile
+from gakido.impersonation.profiles import PROFILES
 
 
 class TestResolveTLSBackend:
@@ -123,11 +125,15 @@ class TestProfileMapping:
         "name,expected",
         [
             ("chrome_120", "chrome_120"),
-            ("chrome144", "chrome_131"),
+            ("chrome144", "chrome_144"),
+            ("chrome136", "chrome_133"),
             ("firefox_120", "firefox_120"),
-            ("firefox147", "firefox_133"),
+            ("firefox147", "firefox_147"),
+            ("firefox135_android", "firefox_135"),
             ("safari172_ios", "safari_ios_17_0"),
-            ("edge144", "chrome_131"),
+            ("safari187_ios", "safari_ios_18_5"),
+            ("safari26_ios", "safari_ios_26_0"),
+            ("edge144", "chrome_144"),
             ("opera115", "opera_91"),
             ("brave131", "chrome_131"),
             ("tor145", "firefox_117"),
@@ -155,6 +161,38 @@ class TestProfileMapping:
     reason="native TLS library not built (run `make -C native build`)",
 )
 class TestNativeBackendLive:
+    def test_every_mapped_profile_exists_in_library(self):
+        """Unknown names silently fall back to chrome_120 in the Go backend."""
+        names = native_tls.profile_names()
+        if names is None:
+            pytest.skip("native library predates GakidoProfiles")
+        mapped = {
+            p["tls_client_profile"]
+            for p in PROFILES.values()
+            if "tls_client_profile" in p
+        }
+        assert mapped - set(names) == set()
+
+    def test_profiles_use_preset_for_user_agent_version(self):
+        """
+        When tls-client has a preset for the browser version a profile's
+        User-Agent claims, the profile must use it, so TLS and UA agree.
+        """
+        names = native_tls.profile_names()
+        if names is None:
+            pytest.skip("native library predates GakidoProfiles")
+        mismatched = {}
+        for name, profile in PROFILES.items():
+            headers = profile.get("headers", {}).get("default", [])
+            ua = next((v for k, v in headers if k.lower() == "user-agent"), "")
+            m = re.search(r"(Firefox|Chrome)/(\d+)\.", ua)
+            if not m or "Edg/" in ua or "OPR/" in ua:
+                continue
+            preset = f"{m.group(1).lower()}_{m.group(2)}"
+            if preset in names and profile.get("tls_client_profile") != preset:
+                mismatched[name] = (profile.get("tls_client_profile"), preset)
+        assert mismatched == {}
+
     def test_chrome_fingerprint(self):
         spec = {
             "method": "GET",

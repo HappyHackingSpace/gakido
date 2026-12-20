@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"sort"
 	"strings"
 
 	fhttp "github.com/bogdanfinn/fhttp"
@@ -52,6 +53,18 @@ func resolveProfile(name string) profiles.ClientProfile {
 		return p
 	}
 	return profiles.Chrome_120
+}
+
+// profileNamesJSON returns the sorted names resolveProfile accepts, as a JSON
+// array.
+func profileNamesJSON() string {
+	names := make([]string, 0, len(profiles.MappedTLSClients))
+	for name := range profiles.MappedTLSClients {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	b, _ := json.Marshal(names)
+	return string(b)
 }
 
 func errorResponse(err error) string {

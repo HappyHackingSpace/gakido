@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"strings"
 	"testing"
+
+	"github.com/bogdanfinn/tls-client/profiles"
 )
 
 // TestHandleRequestChromeFingerprint is a live, network-dependent check that
@@ -67,6 +69,21 @@ func TestResolveProfileFallback(t *testing.T) {
 	// Unknown names must not panic; they fall back to a Chrome profile.
 	_ = resolveProfile("does_not_exist")
 	_ = resolveProfile("")
+}
+
+func TestProfileNamesJSON(t *testing.T) {
+	var names []string
+	if err := json.Unmarshal([]byte(profileNamesJSON()), &names); err != nil {
+		t.Fatalf("decode profile names: %v", err)
+	}
+	if len(names) != len(profiles.MappedTLSClients) {
+		t.Fatalf("got %d names, want %d", len(names), len(profiles.MappedTLSClients))
+	}
+	for _, name := range names {
+		if _, ok := profiles.MappedTLSClients[name]; !ok {
+			t.Errorf("unknown profile name %q", name)
+		}
+	}
 }
 
 // TestPermuteExtensionsVariesJA3 checks that PermuteExtensions makes the JA3
