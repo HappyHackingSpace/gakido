@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 env:
-  GO_VERSION: "1.22.12"
+  GO_VERSION: "1.27.5"
 
 jobs:
   # Pure-Python source distribution. Installs as a fallback on any platform we

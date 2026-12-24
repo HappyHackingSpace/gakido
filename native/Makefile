@@ -6,7 +6,7 @@
 #   make clean      # remove build artifacts
 
 GO ?= go
-# The pinned dependencies target Go 1.22; GOTOOLCHAIN=local prevents an
+# The pinned dependencies need Go 1.27 or newer (see go.mod); GOTOOLCHAIN=local prevents an
 # automatic toolchain download when a dependency declares a newer go directive.
 export GOTOOLCHAIN ?= local
 export CGO_ENABLED := 1

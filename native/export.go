@@ -16,7 +16,18 @@ func GakidoRequest(input *C.char) *C.char {
 	return C.CString(handleRequest(C.GoString(input)))
 }
 
-// GakidoFreeString releases a string previously returned by GakidoRequest.
+// GakidoProfiles returns a newly allocated C string holding a JSON array of
+// the tls-client profile names this library knows, so the Python side can
+// check its profile mapping against the bundled tls-client version. The
+// caller must release it with GakidoFreeString.
+//
+//export GakidoProfiles
+func GakidoProfiles() *C.char {
+	return C.CString(profileNamesJSON())
+}
+
+// GakidoFreeString releases a string previously returned by GakidoRequest or
+// GakidoProfiles.
 //
 //export GakidoFreeString
 func GakidoFreeString(p *C.char) {
