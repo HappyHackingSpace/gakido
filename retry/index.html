@@ -1369,6 +1369,18 @@
 - <code>ConnectionError</code> - Network connection failures
 - <code>TimeoutError</code> - Request timeout
 - <code>OSError</code> - Operating system level errors</p>
+<p>gakido's own <code>gakido.errors.ConnectionError</code> (and its subclass
+<code>TLSNegotiationError</code>) subclasses the builtin <code>ConnectionError</code>, so TCP/TLS
+failures on the pure-Python path are retried. On the native TLS backend,
+network-level failures before a response arrives (connect, TLS, proxy,
+timeout) raise <code>gakido.native_tls.NativeConnectionError</code>, which is retried too.
+Other native errors raise <code>NativeBackendError</code> and are not retried. That
+includes an invalid request and a connection that drops while the response body
+is being read: the server has already answered, so it may have acted on the
+request, and replaying a non-idempotent one such as a POST could repeat it.</p>
+<p>Note that these failures are retried even when a retry cannot help, for example
+a certificate that fails verification or a proxy that rejects the credentials
+(HTTP 407 on <code>CONNECT</code>).</p>
 <h2 id="using-retry-decorators-directly">Using Retry Decorators Directly<a class="headerlink" href="#using-retry-decorators-directly" title="Permanent link">&para;</a></h2>
 <p>You can also use the retry decorators directly on your own functions:</p>
 <div class="highlight"><pre><span></span><code><span class="kn">from</span><span class="w"> </span><span class="nn">gakido.backoff</span><span class="w"> </span><span class="kn">import</span> <span class="n">retry_with_backoff</span><span class="p">,</span> <span class="n">aretry_with_backoff</span>
