@@ -17,6 +17,8 @@ import sys
 import threading
 from pathlib import Path
 
+from gakido.errors import ConnectionError, GakidoError
+
 _NATIVE_DIR = Path(__file__).resolve().parent / "_native"
 _LIB_STEM = "libgakido_tls"
 
@@ -69,8 +71,35 @@ def is_available() -> bool:
     return _load() is not None
 
 
-class NativeBackendError(RuntimeError):
-    """Raised when the native backend reports an error for a request."""
+class NativeBackendError(GakidoError, RuntimeError):
+    """
+    Raised when the native backend reports an error for a request.
+
+    Still a ``RuntimeError`` so existing ``except RuntimeError`` handlers keep
+    working.
+    """
+
+
+class NativeConnectionError(NativeBackendError, ConnectionError):
+    """
+    Raised when the native backend fails at the network level before a
+    response arrives (connect, TLS, proxy, timeout). A
+    ``gakido.errors.ConnectionError``, so the default retry policy retries it.
+    """
+
+
+# Prefixes the Go backend (native/client.go) puts on errors that come from the
+# network rather than from building the request. "read response body:" is left
+# out on purpose: the server has already answered, so it may have acted on the
+# request, and retrying could replay a non-idempotent one such as a POST.
+_TRANSPORT_ERROR_PREFIXES = ("request failed:",)
+
+
+def _error_from_message(message: str) -> NativeBackendError:
+    """Map an error string from the native backend to an exception instance."""
+    if message.startswith(_TRANSPORT_ERROR_PREFIXES):
+        return NativeConnectionError(message)
+    return NativeBackendError(message)
 
 
 def request(spec: dict) -> dict:
@@ -96,7 +125,7 @@ def request(spec: dict) -> dict:
 
     result = json.loads(raw.decode("utf-8"))
     if result.get("error"):
-        raise NativeBackendError(result["error"])
+        raise _error_from_message(result["error"])
     result["body"] = base64.b64decode(result.get("body_b64", "") or "")
     return result
 

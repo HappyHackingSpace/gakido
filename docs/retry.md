@@ -79,6 +79,20 @@ The following exception types trigger retries by default:
 - `TimeoutError` - Request timeout
 - `OSError` - Operating system level errors
 
+gakido's own `gakido.errors.ConnectionError` (and its subclass
+`TLSNegotiationError`) subclasses the builtin `ConnectionError`, so TCP/TLS
+failures on the pure-Python path are retried. On the native TLS backend,
+network-level failures before a response arrives (connect, TLS, proxy,
+timeout) raise `gakido.native_tls.NativeConnectionError`, which is retried too.
+Other native errors raise `NativeBackendError` and are not retried. That
+includes an invalid request and a connection that drops while the response body
+is being read: the server has already answered, so it may have acted on the
+request, and replaying a non-idempotent one such as a POST could repeat it.
+
+Note that these failures are retried even when a retry cannot help, for example
+a certificate that fails verification or a proxy that rejects the credentials
+(HTTP 407 on `CONNECT`).
+
 ## Using Retry Decorators Directly
 
 You can also use the retry decorators directly on your own functions:

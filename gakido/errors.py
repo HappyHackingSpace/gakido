@@ -1,9 +1,17 @@
+import builtins
+
+
 class GakidoError(Exception):
     """Base error for Gakido."""
 
 
-class ConnectionError(GakidoError):
-    """Raised when a TCP/TLS connection fails."""
+class ConnectionError(GakidoError, builtins.ConnectionError):
+    """
+    Raised when a TCP/TLS connection fails.
+
+    Also a builtin ``ConnectionError`` (and so an ``OSError``), so code catching
+    the builtin, including the default retry policy, handles it.
+    """
 
 
 class TLSNegotiationError(ConnectionError):
