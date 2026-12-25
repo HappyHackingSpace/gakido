@@ -21,9 +21,19 @@ class _ClosingHandler(http.server.BaseHTTPRequestHandler):
         pass
 
 
+class _CountingServer(http.server.ThreadingHTTPServer):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.closed_connections = threading.Semaphore(0)
+
+    def shutdown_request(self, request):
+        super().shutdown_request(request)
+        self.closed_connections.release()
+
+
 @pytest.fixture
 def closing_server():
-    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), _ClosingHandler)
+    server = _CountingServer(("127.0.0.1", 0), _ClosingHandler)
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     yield server
@@ -33,6 +43,10 @@ def closing_server():
 
 def test_default_client_does_not_reuse_a_closed_connection(closing_server):
     url = f"http://127.0.0.1:{closing_server.server_address[1]}/"
+    statuses = []
     with Client(tls_backend="stdlib") as client:
-        statuses = [client.get(url).status_code for _ in range(3)]
+        for _ in range(3):
+            statuses.append(client.get(url).status_code)
+            # Reuse is only stale once the server has really closed its side.
+            assert closing_server.closed_connections.acquire(timeout=5)
     assert statuses == [200, 200, 200]
