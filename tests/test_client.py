@@ -668,12 +668,12 @@ class TestClientPoolHealthOptions:
     @patch('gakido.client.ConnectionPool')
     @patch('gakido.client.get_profile')
     def test_defaults_passed_to_pool(self, mock_get_profile, mock_pool):
-        """Test health check is off and idle timeout unset by default."""
+        """Test health check is on and idle timeout unset by default."""
         mock_get_profile.return_value = {"headers": {"default": []}}
         Client()
 
         call_kwargs = mock_pool.call_args[1]
-        assert call_kwargs["health_check"] is False
+        assert call_kwargs["health_check"] is True
         assert call_kwargs["idle_timeout"] is None
 
     @patch('gakido.client.ConnectionPool')

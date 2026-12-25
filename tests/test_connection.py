@@ -2,6 +2,8 @@
 
 import pytest
 from unittest.mock import Mock, patch, MagicMock, PropertyMock
+import os
+import select
 import socket
 import ssl
 
@@ -783,6 +785,48 @@ class TestConnectionIsHealthy:
         server_sock.close()
 
         assert conn.is_healthy() is False
+
+    def test_h2_connection_with_unread_frames_healthy(self):
+        """Test unread HTTP/2 control frames do not make a connection unhealthy."""
+        client_sock, server_sock = socket.socketpair()
+        try:
+            conn = self._make_conn()
+            conn.sock = client_sock
+            conn.closed = False
+            conn.negotiated_protocol = "h2"
+            server_sock.sendall(b"\x00\x00\x08\x06\x00\x00\x00\x00\x00" + b"\x00" * 8)
+
+            assert conn.is_healthy() is True
+        finally:
+            client_sock.close()
+            server_sock.close()
+
+    def test_high_descriptor_idle_socket_healthy(self):
+        """Test an idle socket above select's 1024 descriptor limit is healthy."""
+        resource = pytest.importorskip("resource")
+        if not hasattr(select, "poll"):
+            pytest.skip("no poll on this platform")
+        soft, hard = resource.getrlimit(resource.RLIMIT_NOFILE)
+        if soft <= 1100:
+            if hard != resource.RLIM_INFINITY and hard <= 1100:
+                pytest.skip("descriptor limit too low")
+            resource.setrlimit(resource.RLIMIT_NOFILE, (2048, hard))
+        client_sock, server_sock = socket.socketpair()
+        high = None
+        try:
+            high_fd = os.dup2(client_sock.fileno(), 1500)
+            high = socket.socket(fileno=high_fd)
+            conn = self._make_conn()
+            conn.sock = high
+            conn.closed = False
+
+            assert conn.is_healthy() is True
+        finally:
+            if high is not None:
+                high.close()
+            client_sock.close()
+            server_sock.close()
+            resource.setrlimit(resource.RLIMIT_NOFILE, (soft, hard))
 
     def test_last_used_initialized(self):
         """Test last_used starts at creation time."""

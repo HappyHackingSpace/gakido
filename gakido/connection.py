@@ -14,6 +14,16 @@ from .http2 import HTTP2Connection
 from .socks5 import socks5_handshake
 
 
+def _readable(sock: socket.socket) -> bool:
+    # poll has no descriptor limit; select.select fails on descriptors >= 1024.
+    if hasattr(select, "poll"):
+        poller = select.poll()
+        poller.register(sock, select.POLLIN)
+        return bool(poller.poll(0))
+    readable, _, _ = select.select([sock], [], [], 0)
+    return bool(readable)
+
+
 class Connection:
     """
     Single TCP/TLS connection that can be reused for multiple HTTP/1.1 requests.
@@ -382,13 +392,16 @@ class Connection:
         """
         if self.closed or self.sock is None:
             return False
+        if self.negotiated_protocol == "h2":
+            # HTTP/2 servers may send control frames (PING, SETTINGS) between
+            # requests, so unread bytes do not mean the connection is dead.
+            return True
         try:
             # TLS records already decrypted and buffered by the SSL layer
             # also count as unexpected data on an idle connection.
             if isinstance(self.sock, ssl.SSLSocket) and self.sock.pending():
                 return False
-            readable, _, _ = select.select([self.sock], [], [], 0)
-            return not readable
+            return not _readable(self.sock)
         except (OSError, ValueError):
             # Bad file descriptor or an otherwise unusable socket.
             return False
