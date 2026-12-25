@@ -17,7 +17,7 @@ class ConnectionPool:
         max_per_host: Maximum idle connections kept per pool key
         health_check: Verify pooled connections are still usable before
             handing them out; stale connections are closed and replaced
-            (default: False)
+            (default: True)
         idle_timeout: Close pooled connections that have been idle for more
             than this many seconds; None disables the check (default: None)
     """
@@ -28,7 +28,7 @@ class ConnectionPool:
         timeout: float = 10.0,
         verify: bool = True,
         max_per_host: int = 4,
-        health_check: bool = False,
+        health_check: bool = True,
         idle_timeout: float | None = None,
     ) -> None:
         if idle_timeout is not None and idle_timeout <= 0:

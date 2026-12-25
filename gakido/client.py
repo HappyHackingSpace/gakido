@@ -64,7 +64,7 @@ class Client:
         max_per_host: Maximum connections per host
         connection_health_check: Verify pooled connections are still usable
             before reusing them; stale connections are closed and replaced
-            (default: False)
+            (default: True)
         connection_idle_timeout: Close pooled connections idle for more than
             this many seconds; None disables the check (default: None)
         proxies: List of proxy URLs
@@ -96,7 +96,7 @@ class Client:
         timeout: float = 10.0,
         verify: bool = True,
         max_per_host: int = 4,
-        connection_health_check: bool = False,
+        connection_health_check: bool = True,
         connection_idle_timeout: float | None = None,
         proxies: list[str] | None = None,
         ja3: dict | None = None,

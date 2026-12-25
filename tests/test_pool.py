@@ -38,7 +38,8 @@ class TestConnectionPool:
 
     def test_release_and_reuse(self):
         """Test released connection can be reused."""
-        pool = ConnectionPool(profile={})
+        # The fake connection has no socket, so the health check would drop it.
+        pool = ConnectionPool(profile={}, health_check=False)
         conn1 = pool.acquire("https", "example.com", 443)
         conn1.closed = False  # Simulate open connection
 
@@ -168,10 +169,13 @@ class TestConnectionPool:
 class TestConnectionPoolHealthCheck:
     """Tests for pool connection health checking."""
 
-    def test_health_check_disabled_by_default(self):
-        """Test health_check defaults to False and is_healthy is not called."""
-        pool = ConnectionPool(profile={})
-        assert pool.health_check is False
+    def test_health_check_enabled_by_default(self):
+        """Test health_check defaults to True."""
+        assert ConnectionPool(profile={}).health_check is True
+
+    def test_health_check_can_be_disabled(self):
+        """Test is_healthy is not called when health_check is off."""
+        pool = ConnectionPool(profile={}, health_check=False)
 
         conn = pool.acquire("https", "example.com", 443)
         conn.closed = False
@@ -240,7 +244,7 @@ class TestConnectionPoolIdleTimeout:
 
     def test_fresh_connection_reused_within_timeout(self):
         """Test a recently used connection is reused."""
-        pool = ConnectionPool(profile={}, idle_timeout=60)
+        pool = ConnectionPool(profile={}, idle_timeout=60, health_check=False)
         conn = pool.acquire("https", "example.com", 443)
         conn.closed = False
         pool.release(conn)
