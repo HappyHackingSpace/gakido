@@ -1,7 +1,7 @@
 .PHONY: install format lint clean test pytest mypy docs docs-serve native native-test
 
 install:
-	uv sync
+	uv sync --extra dev
 	pre-commit install
 
 # Build the native TLS backend (Go + uTLS) shared library into gakido/_native/.

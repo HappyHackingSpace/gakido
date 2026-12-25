@@ -12,7 +12,7 @@ in this project you agree to abide by its terms.
 ## Submitting a pull request
 
 0. Fork and clone the repository
-0. Configure and install the dependencies: `uv sync`
+0. Configure and install the dependencies: `uv sync --extra dev`
 0. Make sure the tests pass on your machine: `make test`
 0. Create a new branch: `git checkout -b hhs-ninja`
 0. Make your change, add tests, and make sure the tests still pass
