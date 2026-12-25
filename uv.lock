@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = ">=3.11"
 
 [[package]]
@@ -483,22 +483,18 @@ version = "0.2.0"
 source = { editable = "." }
 dependencies = [
     { name = "brotli" },
-    { name = "click" },
     { name = "h2" },
-    { name = "httpx" },
-    { name = "mkdocs" },
-    { name = "mkdocs-material" },
-    { name = "pygments" },
-    { name = "requests" },
     { name = "zstandard", marker = "python_full_version < '3.14'" },
 ]
 
 [package.optional-dependencies]
 dev = [
     { name = "aioquic" },
+    { name = "click" },
     { name = "mkdocs" },
     { name = "mkdocs-git-revision-date-localized-plugin" },
     { name = "mkdocs-material" },
+    { name = "pygments" },
     { name = "pytest" },
     { name = "pytest-asyncio" },
     { name = "pytest-codspeed" },
@@ -521,15 +517,12 @@ requires-dist = [
     { name = "aioquic", marker = "extra == 'dev'", specifier = ">=1.2.0" },
     { name = "aioquic", marker = "extra == 'h3'", specifier = ">=1.2.0" },
     { name = "brotli", specifier = ">=1.1.0" },
-    { name = "click", specifier = ">=8.3.1" },
+    { name = "click", marker = "extra == 'dev'", specifier = ">=8.3.1" },
     { name = "h2", specifier = ">=4.3.0" },
-    { name = "httpx", specifier = ">=0.28.1" },
-    { name = "mkdocs", specifier = ">=1.6.1" },
     { name = "mkdocs", marker = "extra == 'dev'", specifier = ">=1.6.1" },
     { name = "mkdocs-git-revision-date-localized-plugin", marker = "extra == 'dev'", specifier = ">=1.5.0" },
-    { name = "mkdocs-material", specifier = ">=9.7.1" },
     { name = "mkdocs-material", marker = "extra == 'dev'", specifier = ">=9.7.1" },
-    { name = "pygments", specifier = "<2.22" },
+    { name = "pygments", marker = "extra == 'dev'", specifier = "<2.22" },
     { name = "pytest", marker = "extra == 'dev'", specifier = ">=9.0.2" },
     { name = "pytest-asyncio", marker = "extra == 'dev'", specifier = ">=1.3.0" },
     { name = "pytest-codspeed", marker = "extra == 'dev'", specifier = ">=4.2.0" },
@@ -539,7 +532,6 @@ requires-dist = [
     { name = "pytest-pretty", marker = "extra == 'dev'", specifier = ">=1.3.0" },
     { name = "pytest-sugar", marker = "extra == 'dev'", specifier = ">=1.1.1" },
     { name = "pytest-timeout", marker = "extra == 'dev'", specifier = ">=2.4.0" },
-    { name = "requests", specifier = ">=2.32.5" },
     { name = "respx", marker = "extra == 'dev'", specifier = ">=0.22.0" },
     { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.14.13" },
     { name = "ty", marker = "extra == 'dev'", specifier = ">=0.0.12" },
