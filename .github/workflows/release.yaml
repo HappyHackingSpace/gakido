@@ -38,7 +38,7 @@ jobs:
     runs-on: ${{ github.event.pull_request.head.repo.fork && 'ubuntu-latest' || 'hhs' }}
     steps:
       - uses: actions/checkout@v7
-      - uses: pypa/cibuildwheel@v4.2.0
+      - uses: pypa/cibuildwheel@v4.4.0
         env:
           CIBW_BUILD: "cp311-*"
           CIBW_ARCHS_LINUX: "x86_64"
